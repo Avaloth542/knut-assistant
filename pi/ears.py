@@ -34,7 +34,7 @@ def main():
         shutil.rmtree(folder / name, ignore_errors=True)
         zipfile.ZipFile(io.BytesIO(fetch(name, sum))).extractall(folder)
         (folder / name).rename(folder / lang)
-    print("The models for "Hey Knut" are there.")
+    print('The models for "Hey Knut" are there.')
 
 
 if __name__ == "__main__":

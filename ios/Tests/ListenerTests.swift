@@ -28,7 +28,7 @@ final class ListenerTests: XCTestCase {
     func sound(_ name: String) throws -> Data {
         let f = Self.find("tests-audio", tests: true).appendingPathComponent(name + ".wav")
         guard let d = try? Data(contentsOf: f), let at = d.range(of: Data("data".utf8)) else { throw XCTSkip("Tests/voices.sh was not run") }
-        return Data(d[(at.upperBound + 4)...]) + Data(count: 16000)
+        return Data(d[(at.upperBound + 4)...]) + Data(count: 48000)
     }
 
     func testHisName() throws {
