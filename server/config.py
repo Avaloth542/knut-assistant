@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 UI = ROOT / "app" / "app" / "src" / "main" / "assets" / "ui"
-LOCAL_PORT = 10480  # only reachable from this computer: hooks, sending files, the screen in a browser
+LOCAL_PORT = int(os.environ.get("KNUT_LOCAL_PORT", 10480))  # only reachable from this computer: hooks, sending files, the screen in a browser
 
 
 @dataclass
@@ -32,6 +32,8 @@ class Config:
     computer: bool = False  # whether Knut may work on this computer: files, programs, Claude Code chats. Off until switched on.
     api_key: str = ""  # a Claude API key instead of the sign-in of Claude Code
     downloads: str = ""
+    bind: str = "0.0.0.0"  # the network the phone comes from
+    pause: float = 0.9  # seconds of silence after which a request is over
 
 
 HOOK_KEY = Path.home() / ".knut" / "hook-key"
@@ -52,4 +54,5 @@ def load() -> Config:
         effort=env("CLAUDE_EFFORT", "low"), research_effort=env("RESEARCH_EFFORT", "medium"),
         max_per_day=int(env("MAX_REQUESTS_PER_DAY", "300")), connectors=env("CONNECTORS", "true").lower() == "true" and not env("ANTHROPIC_API_KEY"),
         calendar_minutes=int(env("CALENDAR_MINUTES", "60")), city=env("CITY"),
-        computer=env("COMPUTER_ACCESS").lower() == "true" and os.name == "nt", api_key=env("ANTHROPIC_API_KEY"), downloads=env("DOWNLOADS"))
+        computer=env("COMPUTER_ACCESS").lower() == "true" and os.name == "nt", api_key=env("ANTHROPIC_API_KEY"), downloads=env("DOWNLOADS"),
+        pause=max(.4, min(float(env("PAUSE_SECONDS", "0.9")), 4)))

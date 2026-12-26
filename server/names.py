@@ -27,8 +27,8 @@ READ = re.compile(POLITE + r"(?:"
 READ_IN = re.compile(r"\bread (?:it|that|this)\b|\baloud\b|\bvorlesen\b|\blies (?:es|das|mir|sie)\b.*\bvor\b", re.I)
 SHOW = re.compile(POLITE + r"(?:show(?: (?:me|it|that|this))+|zeig(?:e)?(?: (?:mir|es|das|her|mal))*|open it|öffne (?:es|das))" + POLITE, re.I)
 
-# "Close the video", with or without "and show me what is going on". Done at once, without asking Claude.
-_THING = r"(?:(?:the|this|that|das|den|dieses|diese|die|mein|my)\W+)?(?:youtube\W*)?(?:videos?|youtube|film|movie|clip|player|app)"
+# "Close the video", "turn the music off", with or without "and show me what is going on". Done at once, without asking Claude.
+_THING = r"(?:(?:the|this|that|das|den|dieses|diese|die|mein|my)\W+)?(?:youtube\W*)?(?:videos?|youtube|film|movie|clip|player|app|music|song|radio|musik|lied)"
 _ON = r"(?:\W+(?:on|in|auf|bei|from)\W+(?:the |dem |der )?(?:youtube|phone|handy))?"
 CLOSE = re.compile(POLITE + r"(?:(?:close(?:[rd]?)(?: to)?|quit|exit|turn off|shut)\W+" + _THING + r"|turn\W+" + _THING + r"\W+off"
                    r"|(?:schl?ie(?:ß|ss)(?:e|en|t)?|beende|beenden)\W+" + _THING + r"|(?:mach|mache|schalt|schalte)(?:\W+(?:bitte|mal|jetzt))*\W+" + _THING + _ON + r"(?:\W+(?:bitte|mal|jetzt))*\W+(?:zu|aus))" + _ON +

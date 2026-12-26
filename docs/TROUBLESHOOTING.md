@@ -25,6 +25,8 @@ Always first: `.venv\Scripts\python.exe tools\doctor.py`. It checks everything a
 
 **He reacts, but understands badly.** Set `LANGUAGES` to the languages you really use. Without an NVIDIA card, `WHISPER_MODEL=medium` understands more and takes longer. Then `tools\restart.py` is not enough: sign out and in again, because the speech part has to start anew as well.
 
+**He starts to answer while you are still thinking.** Raise `PAUSE_SECONDS` in `.env`, for example to `1.4`, then `tools\restart.py`.
+
 **He is slow.** On a computer without an NVIDIA card try `WHISPER_MODEL=base` and `VOICE=piper`.
 
 **"Claude Code on the computer is not signed in."** In a terminal of your own: `claude auth login`.

@@ -44,9 +44,9 @@ class Endpoint:
     """Loudness compared with the room: done after a pause that follows speech."""
     PAUSE, NOTHING, LONGEST = 0.9, 5.0, 30.0
 
-    def __init__(self, longest=LONGEST, nothing=NOTHING, deaf=0.0):
+    def __init__(self, longest=LONGEST, nothing=NOTHING, deaf=0.0, pause=PAUSE):
         """deaf: seconds in which the phone's own tone may sound. They are kept, but do not count as somebody talking."""
-        self.nothing, self.deaf = nothing, deaf
+        self.nothing, self.deaf, self.pause = nothing, deaf, pause
         self.audio, self.floor, self.spoke, self.quiet, self.longest = bytearray(), None, 0.0, 0.0, longest
 
     def feed(self, pcm: bytes) -> bool:
@@ -69,13 +69,13 @@ class Endpoint:
         else:
             self.quiet += sec
         total = len(self.audio) / 2 / RATE
-        return (self.spoke > 0.15 and self.quiet >= self.PAUSE) or (
+        return (self.spoke > 0.15 and self.quiet >= self.pause) or (
             self.spoke <= 0.15 and total >= self.nothing) or total >= self.longest
 
     @property
     def pausing(self) -> bool:
         """Probably finished: worth starting to write it down."""
-        return self.spoke > 0.15 and self.quiet >= 0.4
+        return self.spoke > 0.15 and self.quiet >= min(0.4, self.pause)
 
     @property
     def heard_something(self) -> bool:

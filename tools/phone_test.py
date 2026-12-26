@@ -11,6 +11,7 @@ import secrets
 import struct
 import sys
 import time
+import wave
 from pathlib import Path
 
 from phone import ROOT, adb, allow, allow_hands, ends, install, open_app, pair, shell, tell, unexpected
@@ -21,6 +22,7 @@ import numpy as np
 import config
 from config import Config
 from desk import Desk, start
+from speech import RATE, Speech
 
 
 class Nobody:
@@ -114,7 +116,7 @@ async def main():
     cfg = config.load()
     cfg.key = cfg.key or secrets.token_urlsafe(32)  # without setup.py before it
     brain = Nobody()
-    desk = Desk(Config(key=cfg.key, port=cfg.port, connectors=False, city="Berlin", computer=True, downloads=str(out / "downloads")), brain=brain, speech=Tone())
+    desk = Desk(Config(key=cfg.key, port=cfg.port, connectors=False, city="Berlin", computer=True, downloads=str(out / "downloads"), bind="127.0.0.1" if a.host == "10.0.2.2" else "0.0.0.0"), brain=brain, speech=Tone())
     brain.desk = desk
     await start(desk)
     await run(install, a.apk)
@@ -181,7 +183,23 @@ async def main():
                 check("refuses " + bad, True)
 
         # A file from the computer, and the wake phrases, listened to by the app itself.
-        sounds = sorted((ROOT / "tests-audio").glob("*.wav"))
+        sounds = [out / "tone.wav"]
+        with wave.open(str(sounds[0]), "wb") as f:
+            f.setparams((1, 2, 16000, 0, "NONE", ""))
+            f.writeframes((np.sin(np.arange(16000 * 6) * .17) * 6000).astype(np.int16).tobytes())
+        try:  # with Knut's own voice, if the speech server runs here
+            for name, text in (("pos_1", "Hey Knut, wie wird das Wetter morgen?"), ("pos_2", "Hey Knut, spiel bitte etwas Musik."), ("neg_1", "Guten Morgen, heute ist ein schöner Tag."), ("neg_2", "Kannst du mir bitte das Salz geben?")):
+                rate, pcm = RATE, b""
+                async for rate, part in Speech("127.0.0.1").audio(text):
+                    pcm += part
+                v = np.frombuffer(pcm, np.int16).astype(np.float32)
+                v = np.interp(np.arange(int(len(v) * RATE / rate)) * rate / RATE, np.arange(len(v)), v).astype(np.int16)
+                sounds.append(out / f"{name}.wav")
+                with wave.open(str(sounds[-1]), "wb") as f:
+                    f.setparams((1, 2, RATE, 0, "NONE", ""))
+                    f.writeframes(bytes(RATE) + v.tobytes() + bytes(RATE))
+        except OSError:
+            print("info  the wake word was not tried: no speech server runs here", flush=True)
         async with aiohttp.ClientSession() as s:
             for f in sounds:
                 form = aiohttp.FormData()

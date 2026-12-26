@@ -501,7 +501,7 @@ class Desk:
         (text, lang), called = t.result(), bool(self.how.get("wake"))
         rest = self._wish(text, lang, "check" not in self.how) if called else text
         if called and rest == "":  # only the name: the phone goes on listening without a gap, and says so with its tone
-            late, self.early, self.how, self.ear = self.how.get("late"), None, {"t": "listen"}, Endpoint(deaf=TONE)
+            late, self.early, self.how, self.ear = self.how.get("late"), None, {"t": "listen"}, self._endpoint(deaf=TONE)
             self.ear.audio += ear.audio[-9600:]  # the next word may have begun softly
             self.job(self._ready(late))
         elif rest and (q := quick(rest, lang, self.sky)):
@@ -630,6 +630,9 @@ class Desk:
         if not self.turn or self.turn.done():
             await self.send("done", listen=False, quiet=True)
 
+    def _endpoint(self, **how):
+        return Endpoint(pause=self.cfg.pause, **how)
+
     async def _ear_done(self):
         ear, self.ear = self.ear, None
         early, self.early = self.early, None
@@ -659,7 +662,7 @@ class Desk:
                 self.left_open, self.reply_until = False, 0.0 if m.get("wake") else time.time() + REPLY_ALL
             reply = not m.get("wake") and time.time() < self.reply_until
             deaf = 0.0 if m.get("wake") or m.get("offer") else TONE
-            self.ear = Endpoint(longest=9.0) if m.get("offer") else Endpoint(nothing=REPLY, deaf=deaf) if reply else Endpoint(deaf=deaf)
+            self.ear = self._endpoint(longest=9.0) if m.get("offer") else self._endpoint(nothing=REPLY, deaf=deaf) if reply else self._endpoint(deaf=deaf)
         elif t == "sky" and isinstance(m.get("sky"), dict):
             self.sky = {**m["sky"], "at": time.time()}
             self._weather_ahead()
@@ -985,7 +988,7 @@ async def start(desk: Desk, outer=True):
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.minimum_version = ssl.TLSVersion.TLSv1_3
         tls.load_cert_chain(crt, key)
-        await serve(outer_app(desk), "0.0.0.0", desk.cfg.port, tls)
+        await serve(outer_app(desk), desk.cfg.bind, desk.cfg.port, tls)
     desk.job(desk.keep_agenda())
     return runners
 

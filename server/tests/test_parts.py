@@ -196,3 +196,22 @@ def test_a_question_at_the_end_needs_you():
     assert box.list()[0]["urgent"] and "push" in box.list()[0]["text"]
     box.hook({**e, "last_assistant_message": "All done."})
     assert not box.list()[0]["urgent"]
+
+def test_end_of_a_request_and_music_off():
+    from names import CLOSE
+    from speech import Endpoint
+    loud, quiet = (np.sin(np.arange(1600)) * 8000).astype(np.int16).tobytes(), bytes(3200)
+    def tenths(**how):
+        ear, n = Endpoint(**how), 0
+        for _ in range(3):
+            ear.feed(quiet)
+        for _ in range(8):
+            ear.feed(loud)
+        while not ear.feed(quiet):
+            n += 1
+        return n
+    assert tenths(pause=1.5) > tenths() > tenths(pause=.5)
+    for text in ("turn the music off", "mach die Musik aus", "close the video"):
+        assert CLOSE.fullmatch(text), text
+    for text in ("turn the music down", "mach die Musik leiser", "play music"):
+        assert not CLOSE.fullmatch(text), text
