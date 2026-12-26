@@ -11,7 +11,7 @@
 | Weather and videos | the weather service [Open-Meteo](https://open-meteo.com) gets your town, YouTube gets what it always gets |
 | What he remembers, allowed actions, logs | in `data` in this folder and in `.knut` in your user folder. No statistics and no reports go to the author of this project. |
 
-The phone shows Android's green dot all the time, because the microphone is open for his name. The button with the microphone switches it off.
+The phone shows Android's green dot all the time, because the microphone is open for his name. The button with the microphone switches it off. An iPhone shows an orange dot instead, and a Raspberry Pi with a display shows nothing: there you have to know it.
 
 Think of the people around you: tell guests that he is there, and ask flatmates before you put him in a shared room.
 

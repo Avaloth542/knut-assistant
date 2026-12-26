@@ -12,6 +12,8 @@ Knut's own code is under the [MIT licence](LICENSE). These parts keep their own 
 | [OkHttp](https://square.github.io/okhttp/), AndroidX, Kotlin | Apache 2.0 |
 | [JNA](https://github.com/java-native-access/jna) | Apache 2.0 or LGPL 2.1 |
 
+The iPhone app gets the same Vosk, built for iOS, from the package [react-native-vosk](https://github.com/riderodd/react-native-vosk) (MIT).
+
 **Downloaded to your computer during the installation, not contained here**
 
 | Part | Licence |
@@ -21,6 +23,7 @@ Knut's own code is under the [MIT licence](LICENSE). These parts keep their own 
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and OpenAI's Whisper models | MIT |
 | [Piper](https://github.com/OHF-Voice/piper1-gpl) (the second voice) | GPL 3.0; every voice has terms of its own |
 | [Android platform tools](https://developer.android.com/tools/releases/platform-tools) (adb) | Google's Android SDK terms |
+| [segno](https://github.com/heuer/segno) (the QR code) | BSD 3-Clause |
 | The packages in [requirements.txt](requirements.txt) | their own |
 
 **Used over the internet**

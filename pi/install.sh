@@ -21,7 +21,7 @@ MB=$(($(awk '/MemTotal/{print $2}' /proc/meminfo) / 1024))
 
 say "1/5  System packages"
 sudo apt-get update -q
-sudo apt-get install -y -q python3-venv avahi-daemon ca-certificates curl adb
+sudo apt-get install -y -q python3-venv avahi-daemon ca-certificates curl git adb android-sdk-platform-tools-common
 [ -z "$SCREEN" ] || sudo apt-get install -y -q chromium wlr-randr pipewire-bin wireplumber
 
 say "2/5  The program (takes some minutes)"

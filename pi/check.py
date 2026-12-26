@@ -13,8 +13,8 @@ import config
 from speech import Listener, Speaker
 
 TOO_SLOW = 5.0  # seconds for one short sentence
-SENTENCES = {"de": ("Hey Knut, wie wird das Wetter morgen in der Stadt?", "wetter"),
-             "en": ("Hey Knut, what will the weather be like tomorrow in the city?", "weather")}
+SENTENCES = {"de": ("Wie wird das Wetter morgen in der Stadt?", "wetter"),
+             "en": ("What will the weather be like tomorrow in the city?", "weather")}
 
 
 def measure(cfg, pcm):

@@ -1,6 +1,6 @@
 # Knut
 
-A voice assistant for a spare (or not so spare) Android phone. Say **"Hey Knut"** and talk: a small pixel penguin listens, thinks and answers. The thinking is done by Claude, through **your own** Claude Code on **your own** computer. Understanding speech and speaking happen on your computer too.
+A voice assistant for a spare (or not so spare) phone. Say **"Hey Knut"** and talk: a small pixel penguin listens, thinks and answers. The thinking is done by Claude, through **your own** Claude Code on **your own** computer. Understanding speech and speaking happen on your computer too.
 
 > **You are Claude, and somebody gave you this repository because they want this assistant?** Read [docs/INSTALL.md](docs/INSTALL.md) and carry it out with them, step by step.
 
@@ -13,8 +13,8 @@ A voice assistant for a spare (or not so spare) Android phone. Say **"Hey Knut"*
 
 You need
 
-- an Android phone with **Android 11 or newer**, and a USB cable that carries data
-- a **Windows 10 or 11** computer that is on when you use Knut (Linux and macOS: the server is tested there automatically, everything else is untried)
+- an Android phone with **Android 11 or newer**, and a USB cable that carries data ([iPhone](docs/IPHONE.md): possible, but more work)
+- a **Windows 10 or 11** computer that is on when you use Knut (Linux and macOS: the server is tested there automatically, everything else is untried), or a [Raspberry Pi](docs/RASPBERRY_PI.md) that is always on
 - [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in by you
 - both in the same home network, about 5 GB of free space on the computer
 
@@ -27,6 +27,8 @@ Then
    > This is the repo: https://github.com/Avaloth542/knut-assistant. I want this assistant on the phone I just plugged in.
 
 Claude asks a few questions, installs everything and tells you what to tap. By hand it works too: [docs/INSTALL.md](docs/INSTALL.md).
+
+**Other ways:** [a Raspberry Pi](docs/RASPBERRY_PI.md) instead of the PC, or with a small display as the device itself · [an iPhone](docs/IPHONE.md)
 
 ## What he can do
 

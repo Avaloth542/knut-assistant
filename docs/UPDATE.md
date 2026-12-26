@@ -13,6 +13,8 @@ git pull
 
 Settings, memory and learned tasks stay. The Claude Code that Knut uses renews itself once a week.
 
+On a Raspberry Pi: `knut update`. An iPhone gets the new app the way it got the first one.
+
 ## Remove
 
 1. Phone: `tools\install_phone.py --release` if Knut is the home screen or locked, then remove the app like any other. Switch USB debugging off.

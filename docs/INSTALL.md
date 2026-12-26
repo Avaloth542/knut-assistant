@@ -2,6 +2,8 @@
 
 Written so that Claude Code can carry it out for someone, and so that a person can follow it by hand. Commands are for Windows (PowerShell). On Linux and macOS use `python3` for the first Python and `.venv/bin/python` instead of `.venv\Scripts\python.exe`.
 
+For a **Raspberry Pi** instead of a PC see [RASPBERRY_PI.md](RASPBERRY_PI.md); for an **iPhone** do steps 1 to 3 here, then [IPHONE.md](IPHONE.md).
+
 ## For Claude: how to go about it
 
 - The person may know nothing about computers. Say in plain words what to tap, one thing at a time, and wait for it.
