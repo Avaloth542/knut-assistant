@@ -17,11 +17,22 @@ enum Desk {
     /// How loud it is at this moment, 0 to 1, for the mascot. Kept nowhere.
     static func loud(_ v: Float) { if screen?.inFront == true { js(String(format: "loud(%.2f)", locale: Locale(identifier: "en_US_POSIX"), min(max(v, 0), 1))) } }
 
+    /// A simulator on a build server has no sound, and iOS ends an app that waits for it.
+    static let silent: Bool = {
+        #if targetEnvironment(simulator)
+        let e = ProcessInfo.processInfo.environment
+        return e["XCTestConfigurationFilePath"] != nil || e["KNUT_SILENT"] != nil
+        #else
+        return false
+        #endif
+    }()
+
     static func log(_ what: String) { NSLog("Knut: %@", what) }
 
     /// Asked for once, one after the other; then it listens and connects.
     static func begin() {
         link.start()
+        if silent { return }
         Task {
             if await AVAudioApplication.requestRecordPermission() { ears.start() } else { log("no microphone") }
             sound.again() // it may run already, but without the microphone

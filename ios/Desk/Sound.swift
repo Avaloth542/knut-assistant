@@ -23,6 +23,7 @@ final class Sound {
     func again() { engine.stop(); start() }
 
     func start() {
+        if Desk.silent { return }
         if !ready { setUp() }
         guard !engine.isRunning else { return }
         do { try run() } catch {
