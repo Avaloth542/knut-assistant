@@ -274,7 +274,8 @@ async def main():
         check("asks over another app", job.done() and job.result() is True)
         job.cancel()
         await phone("screen_read", "App: com.android.settings")
-        r = await phone("screen_key", key="back")
+        await phone("screen_key", key="back")
+        await phone("open_app", "App: com.android.settings", name="Settings")  # "back" may have left it
         await phone("screen_scroll", "App: com.android.settings", direction="down")
         r = await phone("screen_scroll", "App: com.android.settings", direction="up")
         n = found(r, "Search")

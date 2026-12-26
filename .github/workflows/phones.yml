@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       run: {description: "Number of the build whose app is tried", required: true}
+      api: {description: "Android API levels", default: "[30, 35]"}
 permissions: {contents: read, actions: read}
 jobs:
   phone:
@@ -11,7 +12,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {api: [30, 35]}
+      matrix: {api: "${{ fromJSON(inputs.api) }}"}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
