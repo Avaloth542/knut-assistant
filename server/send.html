@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Send to the desk phone</title>
+<style>body{font:18px system-ui;background:#1b1a24;color:#f3ede2;display:grid;place-items:center;height:100vh;margin:0}
+label{border:2px dashed #6ea8dc;border-radius:20px;padding:80px 100px;text-align:center;cursor:pointer}label.over{background:#2b2937}
+input{position:absolute;opacity:0}ul{list-style:none;padding:0}</style>
+<label id="box">Drop files here, or click to choose<input type="file" multiple id="f"><ul id="out"></ul></label>
+<script>
+const box=document.getElementById('box'),out=document.getElementById('out');
+async function send(files){for(const f of files){const li=out.appendChild(document.createElement('li'));li.textContent=f.name+' …';
+ const d=new FormData();d.append('f',f);try{const [r]=await (await fetch('/drop',{method:'POST',body:d})).json();li.textContent=f.name+(r.ok?' ✓':' failed: '+r.text)}catch(e){li.textContent=f.name+' failed'}}}
+document.getElementById('f').onchange=e=>send(e.target.files);
+box.ondragover=e=>{e.preventDefault();box.className='over'};box.ondragleave=()=>box.className='';
+box.ondrop=e=>{e.preventDefault();box.className='';send(e.dataTransfer.files)};
+</script>

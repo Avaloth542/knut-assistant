@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Knut</title>
+<style>
+@font-face{font-family:Fig;src:url(/fonts/figtree-latin-wght-normal.woff2);font-weight:300 900}
+body{margin:0;background:#201e2b;color:#f5eee3;font:500 19px/1.55 Fig,system-ui,sans-serif}
+main{max-width:78ch;margin:0 auto;padding:48px 28px 80px}
+h1{font-size:34px;line-height:1.2;margin:0 0 24px}h2,h3{margin:1.4em 0 .4em}
+a{color:#ffb59b}table{border-collapse:collapse}td,th{text-align:left;padding:8px 18px 8px 0;border-bottom:1px solid #403c52;vertical-align:top}
+code,pre{background:#2d2a3b;border-radius:6px;padding:1px 6px}pre{padding:14px;overflow:auto}blockquote{margin:0;padding-left:18px;color:#b9b1c4}
+</style>
+<main><h1></h1></main>
+<script type="module">
+import { markdown } from '/md.js';
+const p = await (await fetch(location.pathname + '/text')).json();
+document.title = p.title; document.querySelector('h1').textContent = p.title; document.querySelector('main').append(markdown(p.markdown));
+</script>

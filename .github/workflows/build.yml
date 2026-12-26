@@ -1,0 +1,135 @@
+name: build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt"}
+      - run: pip install -q -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -q server
+      - run: python -m pytest -q speech
+      - run: node --test app/ui.test.mjs app/mascot.test.mjs
+
+  # The way a new user goes, up to signing in: set up, start, download the speech models, speak and understand.
+  computer:
+    strategy:
+      fail-fast: false
+      matrix: {os: [windows-latest, ubuntu-latest, macos-latest]}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: {run: {shell: bash}}
+    env: {ANTHROPIC_API_KEY: "nothing-is-sent-to-claude-here", WHISPER_MODEL: base, PYTHONUTF8: "1"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: python -m venv .venv
+      - run: |
+          PY=.venv/bin/python; [ -e "$PY" ] || PY=.venv/Scripts/python.exe
+          echo "PY=$PY" >> "$GITHUB_ENV"
+          "$PY" -m pip install -q -r requirements.txt
+      - run: $PY tools/setup.py --set CITY=Oslo
+      - name: Start and wait until everything answers
+        run: |
+          $PY tools/start.py --log &
+          for i in $(seq 1 60); do if $PY tools/doctor.py; then break; fi; sleep 10; done
+          $PY tools/speech_test.py
+          $PY tools/doctor.py
+      - if: always()
+        run: cat data/servers.log
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs: {signed: "${{ steps.key.outputs.signed }}"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: "21"}
+      - uses: gradle/actions/setup-gradle@v6
+        with: {gradle-version: "9.9.4"}
+      - name: Signing key, or a throwaway one where there is none (forks and pull requests)
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.KNUT_KEYSTORE }}
+          PASSWORD: ${{ secrets.KNUT_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/knut.p12"; echo signed=true >> "$GITHUB_OUTPUT"
+          else
+            PASSWORD=throwaway; echo signed=false >> "$GITHUB_OUTPUT"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/knut.p12" -storetype PKCS12 -alias knut -keyalg RSA -keysize 3072 -validity 30 -dname CN=throwaway -storepass "$PASSWORD"
+          fi
+          echo "KNUT_KEYSTORE=$RUNNER_TEMP/knut.p12" >> "$GITHUB_ENV"
+          echo "KNUT_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+      - run: gradle -p app --console=plain lintRelease assembleRelease
+      - run: cp app/app/build/outputs/apk/release/*.apk knut.apk
+      - uses: actions/upload-artifact@v7
+        with: {name: app, path: knut.apk, retention-days: 14, if-no-files-found: error}
+
+  phone:
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {android: 11, api: 30, profile: pixel_4a}
+          - {android: 15, api: 35, profile: pixel_7}
+    name: phone (Android ${{ matrix.android }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: {name: app, path: apk}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt"}
+      - run: pip install -q -r requirements.txt
+      - name: Pictures with and without a person
+        run: |
+          pip install -q scikit-image pooch && mkdir -p test-pictures && python - <<'P'
+          from skimage import data, io, transform
+          def keep(name, a): io.imsave(f"test-pictures/{name}.png", (transform.resize(a, (480, 640)) * 255).astype("uint8"))
+          keep("present_astronaut", data.astronaut()[:, :, :3])
+          keep("unknown_dark", data.astronaut()[:, :, :3] // 12)
+          for n in ("coffee", "chelsea", "rocket"): keep("away_" + n, getattr(data, n)()[:, :, :3])
+          P
+      - name: Allow the emulator to use the processor's virtual machine support
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          disk-size: 7000M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          script: python tools/phone_test.py --apk apk/knut.apk --host 10.0.2.2 --out shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "shots-${{ matrix.android }}", path: shots}
+
+  # A new release whenever app/VERSION names one that is not there yet.
+  release:
+    needs: [parts, computer, app, phone]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.app.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: {name: app}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          V="v$(cat app/VERSION)"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V is out already"; exit 0; fi
+          sha256sum knut.apk > knut.apk.sha256
+          gh release create "$V" knut.apk knut.apk.sha256 --target "$GITHUB_SHA" --title "Knut ${V#v}" --notes "Install or update: see docs/INSTALL.md, or tell Claude Code to do it."

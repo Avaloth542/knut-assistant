@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Knut</title>
+<link rel="stylesheet" href="style.css">
+<main id="home">
+  <canvas id="scene"></canvas>
+  <section id="now">
+    <canvas id="clock" role="img"></canvas>
+    <div id="date"></div>
+    <div id="weather"></div>
+  </section>
+  <canvas id="pet"></canvas>
+  <button id="talk" aria-label="Talk to Knut"></button>
+  <aside id="side"></aside>
+  <nav id="dock">
+    <button data-do="mic" id="mic"></button>
+    <button data-do="type"></button>
+    <button data-do="files"></button>
+    <span id="link"></span>
+  </nav>
+</main>
+<section id="stage" hidden>
+  <header><h1 id="stage-title"></h1><button id="stage-close"></button></header>
+  <div id="stage-body"></div>
+</section>
+<div id="bar" hidden></div>
+<section id="caption" hidden><div id="words"><button id="caption-x"></button><p id="you"></p><p id="claude"></p></div></section>
+<form id="typing" hidden><input id="typed" autocomplete="off"><button></button></form>
+<section id="ring" hidden><h2></h2><p></p><div><button data-ring="snooze"></button><button data-ring="stop"></button></div></section>
+<section id="ask" hidden><h2></h2><pre></pre><div><button data-ok="0"></button><button data-ok="1"></button></div><i></i></section>
+<div id="dim"></div>
+<section id="rest" hidden><canvas></canvas><p></p></section>
+<script type="module" src="app.js"></script>
+</html>
