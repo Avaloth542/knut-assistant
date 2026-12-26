@@ -30,8 +30,8 @@ def main():
     lang = cfg.languages[0] if cfg.languages[0] in SENTENCES else "en"
     sentence, word = SENTENCES[lang]
     speaker = Speaker(cfg)
-    for lang in cfg.languages:
-        speaker.voice(lang)
+    for each in cfg.languages:
+        speaker.voice(each)
     cfg = dataclasses.replace(cfg, languages=[lang])
     parts = [(c.sample_rate, c.audio_int16_bytes) for c in speaker.voice(lang).synthesize(sentence)]
     a, rate = np.frombuffer(b"".join(p for _, p in parts), np.int16).astype(float), parts[0][0]

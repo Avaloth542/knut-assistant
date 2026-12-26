@@ -47,6 +47,6 @@ def load() -> Config:
         languages=langs,
         whisper_model=env("WHISPER_MODEL", "auto").lower(),
         whisper_device=env("WHISPER_DEVICE", "auto"),
-        hotwords=env("HOTWORDS", "Hey Knut"),
+        hotwords=env("HOTWORDS", "Knut"),
         voice=env("VOICE", "M5"),
     )
