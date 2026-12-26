@@ -1,4 +1,6 @@
 // The phone's own functions. In a browser on the computer, simple stand-ins take their place.
+// Browser parts from before 2021 do not have this one.
+Element.prototype.replaceChildren = Element.prototype.replaceChildren || function (...c) { this.textContent = ''; this.append(...c); };
 const N = window.deskNative, waiting = new Map(); let n = 0;
 window.nativeDone = (id, ok, value) => { const p = waiting.get(id); waiting.delete(id); if (p) ok ? p[0](value) : p[1](Error(value)); };
 export const onPhone = !!N;

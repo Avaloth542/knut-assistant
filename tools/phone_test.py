@@ -7,6 +7,7 @@ import asyncio
 import logging
 import math
 import re
+import secrets
 import struct
 import sys
 import time
@@ -111,6 +112,7 @@ async def main():
         return r
 
     cfg = config.load()
+    cfg.key = cfg.key or secrets.token_urlsafe(32)  # without setup.py before it
     brain = Nobody()
     desk = Desk(Config(key=cfg.key, port=cfg.port, connectors=False, city="Berlin", computer=True, downloads=str(out / "downloads")), brain=brain, speech=Tone())
     brain.desk = desk
