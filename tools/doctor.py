@@ -72,7 +72,7 @@ def main():
             look("Knut may use other apps", "hands=true" in state, "Settings > Accessibility > Installed apps > Knut")
             if "RECORD_AUDIO: granted=true" not in shell("dumpsys", "package", "app.knut"):
                 look("Knut may use the microphone", False, "Settings > Apps > Knut > Permissions > Microphone")
-    print("\neverything is there. Say: Hey Knut, what's the weather?" if not missing else f"\n{missing} missing")
+    print(f"\n{missing} missing" if missing else "\neverything is there. Say: Hey Knut, what's the weather?" if phones else "\neverything on this computer is there. Next: the phone")
     return missing
 
 

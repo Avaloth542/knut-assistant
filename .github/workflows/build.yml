@@ -110,7 +110,7 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           disable-animations: true
-          disk-size: 7000M
+          disk-size: 4000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           script: python tools/phone_test.py --apk apk/knut.apk --host 10.0.2.2 --out shots
       - uses: actions/upload-artifact@v7
