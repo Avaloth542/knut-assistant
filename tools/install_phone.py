@@ -80,6 +80,8 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         install(a.apk or newest_apk(t))
     allow()
+    if (web := re.search(r"Current WebView package[^:]*: \(\S+, (\d+)", shell("dumpsys", "webviewupdate"))) and int(web[1]) < 111:
+        print(f"This phone's web view is old ({web[1]}). Knut looks better after an update of 'Android System WebView' and Chrome in the Play Store.")
     pair(cfg.host, cfg.port, cfg.key, "echo" if a.simple else "phone")
     if a.kiosk:
         print(shell("dpm", "set-device-owner", f"{APP}/.Owner"))

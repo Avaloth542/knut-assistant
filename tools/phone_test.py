@@ -131,7 +131,7 @@ async def main():
     check("connects with the pinned certificate", connected)
     try:
         if not connected:
-            return
+            sys.exit("the phone never connected")
         await asyncio.sleep(8)
         await shot("1-home")
         await phone("set_timer", "tea", seconds=1800, label="tea")

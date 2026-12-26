@@ -64,7 +64,7 @@ export const tools = (store, home, someone, panel) => ({
 });
 const SHOWN = new Set(['show_text', 'show_app', 'show_web', 'show_picture', 'play_video']);
 export async function run(all, name, args) {
-  if (!Object.hasOwn(all, name)) return { ok: false, text: 'This phone does not know that function.' };
+  if (!Object.prototype.hasOwnProperty.call(all, name)) return { ok: false, text: 'This phone does not know that function.' };
   try {
     if (SHOWN.has(name) && onPhone) await call('front'); // another app may be covering it
     const r = await all[name](args || {});

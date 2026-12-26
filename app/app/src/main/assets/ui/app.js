@@ -12,6 +12,7 @@ import { Pet, moods, acts, RARE, TICK } from './pet.js';
 import { backdrop, bigTime, pick, phase, W, H } from './land.js';
 import { Watch, CLOCK_H } from './watch.js';
 
+(async () => { // not awaited at the top: browser parts from before 2021 cannot do that
 const $ = id => document.getElementById(id), lang = de ? 'de-DE' : navigator.language || 'en-US';
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -168,7 +169,7 @@ for (const b of $('ask').querySelectorAll('button')) b.onclick = () => answer(b.
 
 let ac;
 function tone(freqs, gain = .25) {
-  ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume();
+  ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
   freqs.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .16; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .32); });
 }
 const chime = () => onPhone ? call('chime') : tone([660, 880]);
@@ -247,6 +248,7 @@ function alive() {
 }
 setInterval(alive, TICK);
 /** How loud it is just now, 0 to 1: your voice while he listens, his own while he speaks. Only a number, and only for this moment. */
+new MutationObserver(() => document.body.classList.toggle('talks', !$('caption').hidden)).observe($('caption'), { attributes: true, attributeFilter: ['hidden'] });
 window.loud = v => { pet.live.loud = v; };
 // Stroke him, or hold your finger on him.
 {
@@ -267,7 +269,7 @@ function night() {
   const waits = notes.length + inbox.filter(i => i.kind !== 'working').length, w4 = Math.floor((innerWidth - side('--sl') - side('--sr')) / 4), h4 = Math.floor((innerHeight - side('--st') - side('--sb')) / 4) - (waits ? 7 : 0);
   if (!watch || watch.W !== w4 || watch.H !== h4) { watch = new Watch(w4, h4); cv.width = w4; cv.height = h4; cv.style.cssText = `left:${side('--sl')}px;top:${side('--st')}px;width:${w4 * 4}px;height:${h4 * 4}px`; }
   const now = Date.now(), m = Math.floor(now / 60000), t = Math.floor(now % 60000 / TICK), at = ms => clockText(new Date(ms));
-  since ??= m; // he begins to carry it with the next minute
+  since = since ?? m; // he begins to carry it with the next minute
   const next = watch.draw(m, at(now), at(now - 60000), t, document.body.classList.contains('night'), m !== since);
   cv.getContext('2d').putImageData(new ImageData(watch.c.d, w4, h4), 0, 0);
   const [x, y] = watch.now; note.textContent = waits ? w('waiting').replace('%', waits) : ''; note.style.left = side('--sl') + x * 4 + 'px'; note.style.top = side('--st') + (y + CLOCK_H + 1) * 4 + 'px';
@@ -405,3 +407,4 @@ send = connect(message, on => {
   linked = on; if (!on) lost = Date.now(); corner();
   toldUntil = 0; if (on) hello(); else { state(''); answer(null); }
 });
+})();

@@ -11,7 +11,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 /* Home: the landscape is the whole screen, what matters today lies on it at the right */
 /* larger than the screen, so that moving it (rest.js) shows no edge; --sl to --sb: the camera's side */
-#home{position:absolute;inset:calc(-1*var(--edge));overflow:hidden;transition:transform 4s}
+#home{position:absolute;top:calc(-1*var(--edge));right:calc(-1*var(--edge));bottom:calc(-1*var(--edge));left:calc(-1*var(--edge));overflow:hidden;transition:transform 4s}
 #scene,#pet{position:absolute;left:0;bottom:0;image-rendering:pixelated}#pet{pointer-events:none}#pet.over{z-index:21;left:-12px;bottom:-12px}
 #now{position:absolute;left:calc(var(--edge) + max(30px,var(--sl) + 8px));top:calc(var(--edge) + var(--st) + 18px);color:var(--sky-ink,#fff);pointer-events:none}
 #clock{display:block;height:clamp(64px,21vh,110px);image-rendering:pixelated}
@@ -36,7 +36,7 @@ h2+.row{border-top:0}
 .row.t b{grid-column:auto}
 .quiet{color:var(--soft);padding:4px 0}
 #dock{position:absolute;left:calc(var(--edge) + max(24px,var(--sl) + 6px));bottom:calc(var(--edge) + var(--sb) + 14px);display:flex;gap:10px;align-items:center}
-body:has(#caption:not([hidden])) #dock{visibility:hidden}
+body.talks #dock{visibility:hidden}
 #dock button{width:52px;height:52px;border-radius:16px;background:var(--ink);display:grid;place-items:center}
 #mic.off{background:#8e2f2f}
 #link{font-size:14px;font-weight:650;background:#8e2f2f;border-radius:10px;padding:6px 12px}
@@ -68,12 +68,12 @@ body.echo:not(.touched) #dock button{display:none}
 #stage:not([hidden])~#caption:after{display:none}#stage:not([hidden])~#caption #words{background:none;box-shadow:none;padding:0}
 #stage:not([hidden])~#caption{background:var(--ice);color:#fff;border-radius:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(92%,700px);bottom:16px;padding:9px 20px}
 #stage:not([hidden])~#caption #you{display:none}#stage:not([hidden])~#caption #claude{font-size:17px;font-weight:600}
-#typing{position:absolute;inset:auto calc(var(--sr) + 24px) 20px calc(var(--sl) + 24px);display:flex;gap:10px;z-index:9}
+#typing{position:absolute;right:calc(var(--sr) + 24px);bottom:20px;left:calc(var(--sl) + 24px);display:flex;gap:10px;z-index:9}
 #typing input{flex:1;height:56px;border-radius:16px;border:2px solid var(--ice);background:var(--ink);color:inherit;font:inherit;font-size:19px;padding:0 18px;user-select:text}
 #typing button{width:56px;border-radius:16px;background:var(--ice);display:grid;place-items:center}
 
 /* The stage: whatever Claude puts up */
-#stage{position:absolute;inset:0;background:var(--ink);z-index:5;display:grid;grid-template-rows:auto 1fr}
+#stage{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--ink);z-index:5;display:grid;grid-template-rows:auto 1fr}
 #stage header{display:flex;align-items:center;gap:16px;padding:calc(var(--st) + 12px) calc(var(--sr) + 14px) 8px calc(var(--sl) + 28px)}
 #stage:not(.full) #stage-body{padding:0 var(--sr) 0 var(--sl)}
 #stage h1{font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -92,7 +92,7 @@ body.echo:not(.touched) #dock button{display:none}
 .sound{height:100%;display:grid;place-content:center;gap:22px;text-align:center;font-size:24px}
 
 /* Things that need an answer lie over everything */
-#ring,#ask{position:absolute;inset:0;z-index:20;background:var(--ink);color:#fff;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px calc(150px + var(--sr)) 24px calc(24px + var(--sl));text-align:center}
+#ring,#ask{position:absolute;top:0;right:0;bottom:0;left:0;z-index:20;background:var(--ink);color:#fff;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px calc(150px + var(--sr)) 24px calc(24px + var(--sl));text-align:center}
 #ring h2{font-size:76px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#ring p{font-size:26px;font-weight:600}
 #ring div,#ask div{display:flex;gap:14px;margin-top:10px}
 #ring button,#ask button{min-width:190px;height:68px;border-radius:20px;font-size:21px;font-weight:700;background:#fff;color:#7c3420;padding:0 24px}
@@ -101,9 +101,9 @@ body.echo:not(.touched) #dock button{display:none}
 #ask h2{font-size:25px}#ask pre{font:500 18px/1.45 Fig,sans-serif;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;text-align:left;background:var(--ink2);border-radius:16px;padding:16px 20px;width:min(100%,680px);min-height:0}
 #ask button:last-child{background:var(--ice);color:#fff}#ask button:first-child{background:var(--ink2)}
 #ask i{height:5px;width:100%;background:var(--ice);transform-origin:left;animation:run 88s linear forwards}@keyframes run{to{transform:scaleX(0)}}
-#dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 3s;z-index:30}
+#dim{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:0;pointer-events:none;transition:opacity 3s;z-index:30}
 body.idle #dim{opacity:.4}body.night.idle #dim{opacity:.75}
-#rest{position:absolute;inset:0;z-index:31;background:#000;animation:fade 3s}@keyframes fade{from{opacity:0}}
+#rest{position:absolute;top:0;right:0;bottom:0;left:0;z-index:31;background:#000;animation:fade 3s}@keyframes fade{from{opacity:0}}
 #rest canvas{position:absolute;image-rendering:pixelated}#rest p{position:absolute;color:#6a6156;font-size:16px}body.night #rest p{color:#443d36}
 #rest.off canvas,#rest.off p{display:none}
 @media (max-width:700px){:root{--side:43vw}.row{grid-template-columns:50px 1fr auto}}

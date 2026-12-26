@@ -37,7 +37,7 @@ export class Store {
   }
   // "Shopping" and "shopping" are one list.
   key(name) { return Object.keys(this.lists).find(k => k.toLowerCase() === name.trim().toLowerCase()) || name.trim(); }
-  listAdd(name, items) { const k = this.key(name), l = this.lists[k] ||= []; for (const i of items) if (!l.some(x => x.toLowerCase() === i.toLowerCase())) l.push(i); this.save(); return `${k}: ${l.join(', ')}`; }
+  listAdd(name, items) { const k = this.key(name), l = this.lists[k] = this.lists[k] || []; for (const i of items) if (!l.some(x => x.toLowerCase() === i.toLowerCase())) l.push(i); this.save(); return `${k}: ${l.join(', ')}`; }
   listRemove(name, items) {
     const k = this.key(name); if (!this.lists[k]) throw Error(`There is no list ${name}.`);
     if (!items?.length) delete this.lists[k]; else this.lists[k] = this.lists[k].filter(x => !items.some(i => i.toLowerCase() === x.toLowerCase()));
