@@ -101,8 +101,8 @@ jobs:
           set -o pipefail
           mkdir -p ios/build
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if 'iPhone' in d['name']))")
-          xcodebuild -project ios/Desk.xcodeproj -scheme Desk -destination "id=$id" -derivedDataPath ios/build/dd CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ios/build/test.log | grep -E "error:|Test Case|TEST|BUILD"
-          xcrun simctl boot "$id" || true
+          xcrun simctl bootstatus "$id" -b
+          xcodebuild -project ios/Desk.xcodeproj -scheme Desk -destination "id=$id" -derivedDataPath ios/build/dd CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ios/build/test.log | grep -E "error:|Test Case|TEST|BUILD" || { tail -n 60 ios/build/test.log | cut -c1-600; exit 1; }
           xcrun simctl launch "$id" app.knut.ios && sleep 20 && xcrun simctl io "$id" screenshot ios/build/screen.png || true
       - name: The app itself. Not signed, because that takes an Apple account
         run: |
