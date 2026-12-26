@@ -13,7 +13,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 /* larger than the screen, so that moving it (rest.js) shows no edge; --sl to --sb: the camera's side */
 #home{position:absolute;top:calc(-1*var(--edge));right:calc(-1*var(--edge));bottom:calc(-1*var(--edge));left:calc(-1*var(--edge));overflow:hidden;transition:transform 4s}
 #scene,#pet{position:absolute;left:0;bottom:0;image-rendering:pixelated}#pet{pointer-events:none}#pet.over{z-index:21;left:-12px;bottom:-12px}
-#now{position:absolute;left:calc(var(--edge) + max(30px,var(--sl) + 8px));top:calc(var(--edge) + var(--st) + 18px);color:var(--sky-ink,#fff);pointer-events:none}
+#now{z-index:1;position:absolute;left:calc(var(--edge) + max(30px,var(--sl) + 8px));top:calc(var(--edge) + var(--st) + 18px);color:var(--sky-ink,#fff);pointer-events:none}
 #clock{display:block;height:clamp(64px,21vh,110px);image-rendering:pixelated}
 #date{font-size:19px;font-weight:650;margin-top:8px}
 #weather{font-size:16px;font-weight:550;margin-top:2px}

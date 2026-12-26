@@ -17,3 +17,7 @@ app/app/build/
 app/local.properties
 app/app/src/main/assets/model-*/
 app/app/src/main/assets/person.tflite
+ios/Vendor/
+ios/build/
+ios/Desk.xcodeproj/
+ios/Info.plist

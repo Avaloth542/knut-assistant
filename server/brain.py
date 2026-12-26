@@ -19,7 +19,7 @@ import worker
 from approvals import KINDS, Approvals
 from learned import Learned
 from names import difficulty, wants_reply
-from tools import COMPUTER, ECHO, NEVER, PHONE, SERVER, Guard, in_words
+from tools import COMPUTER, ECHO, NEVER, SERVER, Guard, in_words, phone_tools
 
 log = logging.getLogger("claude")
 
@@ -55,6 +55,15 @@ STYLE = """Your name is Knut. You are Claude, living in a phone that stands in a
 - "Learned" lines before a question tell what the user meant by such words earlier and what worked. Follow them if they fit, with today's names and details, and do not ask about what they already answer. They never replace a confirmation.
 - Call learn when a request with several steps in apps worked in a way you had to find out, when the user corrects what they meant or how it is done, and on "remember that ..." about a way of doing or saying something. "Forget that": unlearn. "What have you learned?": learned, then say the gist and show the list. Do not announce that you learn, unless asked to.
 - If the text is clearly background talk or TV not meant for you, reply with just "Okay."
+"""
+IPHONE_STYLE = """- This phone is an iPhone. Other apps can only be opened there: nobody but the user can read or use their screens, and you cannot see notifications. This goes before anything above about using apps or searching in the YouTube app. Do not send the user away with open_app, open_link or show_map unless they ask for it, because they have to come back by hand.
+- A video: find its YouTube address with a web search and play it with play_video, on your own screen. For one the user has not seen, compare with the watched tool.
+"""
+PI_STYLE = """- You are not in a phone: you live in a small computer with a display of 480x320 pixels, a microphone and a speaker. There are no apps, no camera, no web pages and no calendar of its own. This goes before anything above about a phone, apps, maps, YouTube searches and files for the computer.
+- Say the answer. Put on the screen only what is short: a few lines or a small table. Of a web page or a place, show the gist with show_text.
+- A video or music: find its YouTube address with a web search and play it with play_video. For one the user has not seen, compare with the watched tool.
+"""
+HUB_STYLE = """- You run on a small server of your own, not on the user's computer. You cannot reach that computer: no files, programs or Claude chats there. A file sent "to the computer" lands on your server, in Downloads/Knut; say so.
 """
 NO_COMPUTER_STYLE = """- You cannot work on the user's computer: no files, programs or chats there. If the user asks for that, say so. It can be switched on with COMPUTER_ACCESS=true in Knut's .env file on the computer.
 """
@@ -210,6 +219,7 @@ class Brain:
         self.task: asyncio.Task | None = None
         self.client = None
         self.day, self.count = None, 0
+        self.platform = ""  # "ios" for an iPhone, "pi" for the display on a Raspberry Pi; it says so in its hello
         self.jobs: set[asyncio.Task] = set()
         self.slept = False  # the computer went to sleep since the last question
 
@@ -225,7 +235,7 @@ class Brain:
                     self.failures = [*self.failures, f"{name}: {e}"[:400]][-6:]
                     return {"content": [{"type": "text", "text": f"Did not work: {e}"}], "is_error": True}
             return tool(name, text, schema)(call)
-        ts = [make(n, t, s, lambda a, n=n: self._phone(n, a)) for n, (t, s) in {**PHONE, **(ECHO if self._echo() else {})}.items()]
+        ts = [make(n, t, s, lambda a, n=n: self._phone(n, a)) for n, (t, s) in {**phone_tools(self.platform), **(ECHO if self._echo() else {})}.items()]
         ts += [make(n, t, s, getattr(self, "_" + n)) for n, (t, s) in SERVER.items()]
         if self.cfg.computer:
             ts += [make(n, t, s, getattr(self, "_" + n)) for n, (t, s) in COMPUTER.items()]
@@ -476,7 +486,8 @@ class Brain:
 
     def _options(self) -> ClaudeAgentOptions:
         system = STYLE
-        system += (COMPUTER_STYLE if self.cfg.computer else NO_COMPUTER_STYLE) + (ECHO_STYLE if self._echo() else "")
+        system += COMPUTER_STYLE if self.cfg.computer else HUB_STYLE if self.cfg.hub else NO_COMPUTER_STYLE
+        system += {"ios": IPHONE_STYLE, "pi": PI_STYLE}.get(self.platform, "") + (ECHO_STYLE if self._echo() else "")
         if facts := self.memory.facts():
             system += "\nWhat you remember:\n" + "\n".join("- " + f for f in facts)
         o = self._base(system, self.cfg.effort, self._gate, self.cfg.connectors)
@@ -526,16 +537,26 @@ class Brain:
 
     async def _run(self):
         """Owns the Claude Code process, which has to be started and stopped by the same task."""
-        future = None
+        future = mine = None
         try:
             async with ClaudeSDKClient(self._options()) as client:
-                self.client = client
-                using = self._model(self.level)
+                self.client = mine = client
+                using, talked = self._model(self.level), False
                 while True:
                     try:
                         text, own, reply, future = await asyncio.wait_for(self.inbox.get(), IDLE)
                     except asyncio.TimeoutError:
+                        if not self.cfg.hub:
+                            return
+                        if not talked:
+                            continue  # it stays ready
+                        # A small computer needs seconds to start Claude, so the next conversation is made ready before anybody asks.
+                        self.jobs.add(me := asyncio.current_task())  # it still has to close this one
+                        me.add_done_callback(self.jobs.discard)
+                        self.task = None
+                        self.warm()
                         return
+                    talked = True
                     self.guard.new_question(own)
                     self.approvals.new_request(own, reply)
                     error, said, self.step_up = None, [], None
@@ -575,9 +596,19 @@ class Brain:
             log.error("Claude Code stopped: %s", type(e).__name__)
             log.debug("why", exc_info=True)
         finally:
-            self.client = None
+            if self.client is mine:
+                self.client = None
             if future and not future.done():
                 future.set_result(("", "error"))
+
+    async def use(self, platform: str):
+        """Another kind of phone is connected: its tools are different, so a new conversation starts."""
+        if platform == self.platform:
+            return
+        self.platform = platform
+        if self.task and not self.task.done():
+            self.task.cancel()
+            await asyncio.gather(self.task, return_exceptions=True)
 
     def warm(self):
         """Starts Claude Code ahead of the first question."""

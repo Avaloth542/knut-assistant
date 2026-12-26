@@ -1,0 +1,5 @@
+"NSMicrophoneUsageDescription" = "Knut hört auf diesem iPhone auf seinen Namen. Erst danach geht Ton an deinen eigenen Server.";
+"NSCameraUsageDescription" = "Um den Kopplungscode zu scannen und um ein Bild zu machen, wenn Knut etwas ansehen soll.";
+"NSLocalNetworkUsageDescription" = "Um deinen eigenen Knut-Server zu Hause zu erreichen.";
+"NSCalendarsFullAccessUsageDescription" = "Um deine nächsten Termine zu zeigen und neue einzutragen, wenn du es sagst.";
+"NSLocationWhenInUseUsageDescription" = "Für Fragen zu Orten in deiner Nähe.";

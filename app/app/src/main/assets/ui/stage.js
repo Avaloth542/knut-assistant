@@ -1,6 +1,6 @@
 // What Claude puts on the whole screen.
 import { markdown } from './md.js';
-import { call, fileUrl, onPhone } from './native.js';
+import { call, fileUrl, ios, onPhone } from './native.js';
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 let media = null, showing = '';
@@ -39,6 +39,12 @@ export async function picture(src, caption) {
 const settle = el => new Promise((ok, no) => { el.onplaying = () => ok(); el.onerror = () => no(Error('This cannot be played.')); setTimeout(() => el.error ? no(Error('This cannot be played.')) : ok(), 6000); el.play().catch(e => e.name === 'NotSupportedError' && no(Error('This cannot be played.'))); });
 export async function video(src, title) {
   const id = ytId(src);
+  if (id && ios) { // YouTube refuses to play inside a page without a web address, so the app shows YouTube's player itself
+    close();
+    const tell = (what, n = 0) => call('tube', { what, n });
+    showing = title || 'YouTube'; const mine = media = { play: () => tell('play'), pause: () => tell('pause'), skip: s => tell('skip', s), quiet: q => tell('quiet', q ? 1 : 0) };
+    try { return await call('youtube', { id }); } catch (e) { if (media === mine) close(); throw e; }
+  }
   if (id) {
     const f = make('iframe', { allow: 'autoplay; encrypted-media; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin',
       src: `https://www.youtube.com/embed/${id}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}` });
@@ -70,7 +76,7 @@ export async function music(src, title) {
   box.append(make('div', { textContent: title || src }), a); put(title || src, box); keep(a);
   await settle(a);
 }
-function keep(e) { media = { play: () => e.play(), pause: () => e.pause(), skip: s => { e.currentTime += s; }, quiet: q => { e.volume = q ? .15 : 1; } }; }
+function keep(e) { media = { play: () => e.play(), pause: () => e.pause(), skip: s => { e.currentTime += s; }, quiet: q => { e.volume = q ? .15 : 1; if (ios) e.muted = !!q; } }; }
 export function player(action) {
   if (!media) throw Error('Nothing is playing.');
   if (action === 'stop') return close();

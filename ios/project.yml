@@ -1,0 +1,75 @@
+# XcodeGen makes Desk.xcodeproj from this (ios/prepare.sh runs it).
+name: Desk
+options:
+  bundleIdPrefix: desk
+  deploymentTarget: {iOS: "17.0"}
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Desk:
+    type: application
+    platform: iOS
+    sources:
+      - path: Desk
+      # The same screen as on Android, not a copy.
+      - {path: ../app/app/src/main/assets/ui, type: folder, buildPhase: resources}
+      - {path: ../app/app/src/main/assets/wake.json, buildPhase: resources}
+      - {path: Vendor/model-de, type: folder, buildPhase: resources}
+      - {path: Vendor/model-en, type: folder, buildPhase: resources}
+    dependencies:
+      - {framework: Vendor/libvosk.xcframework, embed: false}
+      - {sdk: Accelerate.framework}
+      - {sdk: libc++.tbd}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.knut.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: Desk/Bridge.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Vendor
+        ENABLE_BITCODE: "NO"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Knut
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIStatusBarHidden: true
+        UIBackgroundModes: [audio]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - {UISceneConfigurationName: Default, UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate}
+        CFBundleURLTypes:
+          - {CFBundleURLName: app.knut.pair, CFBundleURLSchemes: [knut]}
+        LSApplicationQueriesSchemes: [comgooglemaps]
+        # The server's certificate is our own. Link.swift takes only the one that was paired, which is stricter than Apple's check.
+        # Everything else in the app opens https only.
+        NSAppTransportSecurity: {NSAllowsArbitraryLoads: true}
+        NSMicrophoneUsageDescription: Knut listens for his name on this phone. Sound is sent to your own server only after that.
+        NSCameraUsageDescription: To scan the pairing code, and to take a picture when you ask Knut to look.
+        NSLocalNetworkUsageDescription: To reach your own Knut server at home.
+        NSCalendarsFullAccessUsageDescription: To show your next events and add new ones when you ask for it.
+        NSLocationWhenInUseUsageDescription: For questions about places near you.
+  DeskTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+      - {path: Vendor/tests-audio, type: folder, buildPhase: resources, optional: true}
+    dependencies: [{target: Desk}]
+    settings: {base: {GENERATE_INFOPLIST_FILE: "YES"}}
+schemes:
+  Desk:
+    build: {targets: {Desk: all, DeskTests: [test]}}
+    test: {targets: [DeskTests]}
+    archive: {config: Release}

@@ -72,9 +72,55 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: {name: app, path: knut.apk, retention-days: 14, if-no-files-found: error}
 
+  # The whole installation for a Raspberry Pi, on a machine with the same kind of processor: system packages, models, the service.
+  pi:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash pi/install.sh
+      - run: .venv/bin/pip install -q -r requirements-dev.txt -r pi/requirements-screen.txt && .venv/bin/python pi/ears.py
+      - run: PATH="$PWD/.venv/bin:$PATH" python -m pytest -q server
+      - name: The service answers, speaks and understands
+        run: |
+          for i in $(seq 1 30); do if curl -sf http://localhost:10480/ > /dev/null && .venv/bin/python tools/speech_test.py; then ok=1; break; fi; sleep 5; done
+          knut status
+          [ -n "${ok:-}" ]
+      - if: always()
+        run: sudo cat data/servers.log
+
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: command -v xcodegen || brew install xcodegen
+      - run: sh ios/Tests/voices.sh && sh ios/prepare.sh
+      - name: Tests in the simulator, and a picture of the first screen
+        run: |
+          set -o pipefail
+          mkdir -p ios/build
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if 'iPhone' in d['name']))")
+          xcodebuild -project ios/Desk.xcodeproj -scheme Desk -destination "id=$id" -derivedDataPath ios/build/dd CODE_SIGNING_ALLOWED=NO test 2>&1 | tee ios/build/test.log | grep -E "error:|Test Case|TEST|BUILD"
+          xcrun simctl boot "$id" || true
+          xcrun simctl launch "$id" app.knut.ios && sleep 20 && xcrun simctl io "$id" screenshot ios/build/screen.png || true
+      - name: The app itself. Not signed, because that takes an Apple account
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Desk.xcodeproj -scheme Desk -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ios/build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee ios/build/build.log | grep -E "error:|warning: .*Desk/|BUILD"
+          cd ios/build && mkdir Payload && cp -R dd/Build/Products/Release-iphoneos/Desk.app Payload/
+          test -d Payload/Desk.app/ui && test -d Payload/Desk.app/model-de && test -f Payload/Desk.app/wake.json
+          zip -qry Knut-unsigned.ipa Payload && ls -lh Knut-unsigned.ipa
+      - uses: actions/upload-artifact@v7
+        with: {name: iphone, path: ios/build/Knut-unsigned.ipa, retention-days: 14, if-no-files-found: error}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: {name: iphone-logs, path: "ios/build/*.*g", retention-days: 7}
+
   # A new release whenever app/VERSION names one that is not there yet, except ...-test. Before raising it: tools/try_phones.py, on a computer of your own.
   release:
-    needs: [parts, computer, app]
+    needs: [parts, computer, app, pi, iphone]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.app.outputs.signed == 'true'
     runs-on: ubuntu-latest
     permissions: {contents: write}
@@ -82,10 +128,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with: {name: app}
+      - uses: actions/download-artifact@v7
+        with: {name: iphone}
       - env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           V="v$(cat app/VERSION)"
           case "$V" in *-test) echo "$V is only for testing"; exit 0;; esac
           if gh release view "$V" >/dev/null 2>&1; then echo "$V is out already"; exit 0; fi
           sha256sum knut.apk > knut.apk.sha256
-          gh release create "$V" knut.apk knut.apk.sha256 --target "$GITHUB_SHA" --title "Knut ${V#v}" --notes "Install or update: see docs/INSTALL.md, or tell Claude Code to do it."
+          gh release create "$V" knut.apk knut.apk.sha256 Knut-unsigned.ipa --target "$GITHUB_SHA" --title "Knut ${V#v}" --notes "Install or update: see docs/INSTALL.md, or tell Claude Code to do it."

@@ -44,14 +44,20 @@ class Endpoint:
     """Loudness compared with the room: done after a pause that follows speech."""
     PAUSE, NOTHING, LONGEST = 0.9, 5.0, 30.0
 
-    def __init__(self, longest=LONGEST, nothing=NOTHING, deaf=0.0, pause=PAUSE):
-        """deaf: seconds in which the phone's own tone may sound. They are kept, but do not count as somebody talking."""
-        self.nothing, self.deaf, self.pause = nothing, deaf, pause
+    def __init__(self, longest=LONGEST, nothing=NOTHING, deaf=0.0, pause=PAUSE, name=False):
+        """name: the first piece ends with the name. Taking a breath after it is no end, so what counts is what comes then.
+        deaf: seconds in which the phone's own tone may sound. They are kept, but do not count as somebody talking."""
+        self.nothing, self.deaf, self.pause, self.name = nothing, deaf, pause, name
         self.audio, self.floor, self.spoke, self.quiet, self.longest = bytearray(), None, 0.0, 0.0, longest
 
     def feed(self, pcm: bytes) -> bool:
         """The sound from before the name comes in one piece: it is looked at in tenths of a second too."""
-        return any([self._feed(pcm[i:i + 3200]) for i in range(0, len(pcm), 3200)])
+        done = any([self._feed(pcm[i:i + 3200]) for i in range(0, len(pcm), 3200)])
+        if self.name:
+            self.name = done = False
+            if self.quiet:  # else the sentence goes on already, without a breath
+                self.spoke = self.quiet = 0.0
+        return done
 
     def _feed(self, pcm: bytes) -> bool:
         self.audio += pcm

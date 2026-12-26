@@ -9,6 +9,7 @@ const W = {
   type: ['Write to Knut', 'Schreib Knut'], report: ['The report is ready', 'Der Bericht ist fertig'], close: ['Close', 'Schließen'], feels: ['feels like', 'gefühlt'],
   eye: ['See whether somebody is there', 'Sehen, ob jemand da ist'], eyeon: ['On: when it matters, the front camera looks for two seconds. No picture is kept or sent. Tap to switch it off', 'An: Wenn es wichtig ist, schaut die Frontkamera zwei Sekunden. Kein Bild wird gespeichert oder gesendet. Tippen zum Ausschalten'],
   eyeoff: ['Off: the camera never looks. Tap to switch it on', 'Aus: Die Kamera schaut nie. Tippen zum Einschalten'],
+  pair: ['Connect to a server', 'Mit einem Server verbinden'],
   tone: ['Soft tone when I listen', 'Leiser Ton, wenn ich zuhöre'], tone0: ['Off. Tap for soft', 'Aus. Tippen für leise'], tone1: ['Soft. Tap for medium', 'Leise. Tippen für mittel'], tone2: ['Medium. Tap for loud', 'Mittel. Tippen für laut'], tone3: ['Loud. Tap to switch it off', 'Laut. Tippen zum Ausschalten'],
   done: ['Done', 'Fertig'], waiting: ['% waiting for you', '% warten auf dich'],
   approvals: ['What Knut may do without asking', 'Was Knut ohne zu fragen darf'], noask: ['Does not ask, since %. Tap to be asked again', 'Fragt nicht, seit %. Tippen, um wieder gefragt zu werden'],

@@ -3,7 +3,7 @@
 Element.prototype.replaceChildren = Element.prototype.replaceChildren || function (...c) { this.textContent = ''; this.append(...c); };
 const N = window.deskNative, waiting = new Map(); let n = 0;
 window.nativeDone = (id, ok, value) => { const p = waiting.get(id); waiting.delete(id); if (p) ok ? p[0](value) : p[1](Error(value)); };
-export const onPhone = !!N;
+export const onPhone = !!N, ios = !!(N && N.ios), pi = !!(N && N.pi); // the iPhone app: ios/Desk/Screen.swift; the display on a Raspberry Pi: server/screen/native.js
 /** The simple screen shows only Knut: nothing at the right unless something waits, a timer runs or you ask for it, and it never rests. */
 export const echo = new URLSearchParams(location.search).get('screen') === 'echo';
 const fake = {

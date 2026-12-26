@@ -31,6 +31,8 @@ class Config:
     city: str = ""
     computer: bool = False  # whether Knut may work on this computer: files, programs, Claude Code chats. Off until switched on.
     api_key: str = ""  # a Claude API key instead of the sign-in of Claude Code
+    hub: bool = False  # running on a small computer of its own (Raspberry Pi) that only serves Knut
+    screen: bool = False  # Knut also lives on a display of this machine itself (screen.py)
     downloads: str = ""
     bind: str = "0.0.0.0"  # the network the phone comes from
     pause: float = 0.9  # seconds of silence after which a request is over
@@ -55,4 +57,5 @@ def load() -> Config:
         max_per_day=int(env("MAX_REQUESTS_PER_DAY", "300")), connectors=env("CONNECTORS", "true").lower() == "true" and not env("ANTHROPIC_API_KEY"),
         calendar_minutes=int(env("CALENDAR_MINUTES", "60")), city=env("CITY"),
         computer=env("COMPUTER_ACCESS").lower() == "true" and os.name == "nt", api_key=env("ANTHROPIC_API_KEY"), downloads=env("DOWNLOADS"),
+        hub=env("HUB").lower() == "true", screen=env("SCREEN").lower() == "true",
         pause=max(.4, min(float(env("PAUSE_SECONDS", "0.9")), 4)))

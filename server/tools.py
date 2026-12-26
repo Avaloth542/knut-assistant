@@ -80,6 +80,39 @@ PHONE = {
     "send_to_computer": d("Sends a file kept on the phone to the user's computer, into Downloads/Knut. If the "
                           "computer is off, it goes there as soon as it is on.", name=S),
 }
+# iOS keeps apps apart: none can read or use another one, or see its notifications.
+NOT_ON_IPHONE = {"screen_read", "screen_tap", "screen_type", "screen_scroll", "screen_key", "notifications"}
+ON_IPHONE = {
+    "close_screen": d("Closes what is showing or playing on your own screen and goes back to the home screen."),
+    "volume": d("Sets how loud you speak, 0 to 100. The iPhone's own volume can only be changed with its buttons.", percent=N),
+    "brightness": d("Sets the screen brightness, 0 to 100.", percent=N),
+    "apps": d("Lists the apps you can open. There may be more on the phone."),
+    "open_app": d("Opens an app by name. It then covers you, and you can do nothing in it.", name=S),
+    "open_link": d("Opens an https link in the app it belongs to, else in the browser. It then covers you, and you can do nothing in it.", url=S),
+    "show_map": d("Opens a map with a search around here, or the way to a place. It then covers you.", search=S, directions_=B),
+}
+
+
+# The small display on the Raspberry Pi: no apps, no camera, and nowhere to send anything to.
+NOT_ON_PI = NOT_ON_IPHONE | {"look", "apps", "open_app", "open_link", "show_map", "show_web", "phone_calendar", "phone_calendar_add", "send_to_computer"}
+ON_PI = {
+    "show_app": d("Fills the screen with a small app or picture you write as one complete HTML document (inline CSS and JS, no internet access): a chart, "
+                  "game, quiz, calculator. The screen is tiny and slow: 480x320 pixels, about ten pictures a second. Dark background, few things, text of at least "
+                  "18px, touch targets of at least 56px, no constant movement. With keep, it stays here and can be opened again by name.", title=S, html=S, keep_=B),
+    "volume": d("Sets the volume of the speaker, 0 to 100.", percent=N),
+    "brightness": d("Darkens the picture, 0 to 100.", percent=N),
+    "status": d("Temperature, storage and what is on the screen."),
+    "where_am_i": d("The town, for anything near the user."),
+}
+
+
+def phone_tools(platform="") -> dict:
+    """What the connected phone can do."""
+    if platform == "pi":
+        return {k: v for k, v in {**PHONE, **ON_PI}.items() if k not in NOT_ON_PI}
+    return {k: v for k, v in {**PHONE, **ON_IPHONE}.items() if k not in NOT_ON_IPHONE} if platform == "ios" else PHONE
+
+
 # Only on a screen that shows nothing but Knut.
 ECHO = {
     "panel": d("Shows or hides the bar at the right with what waits, timers, alarms and appointments. Only when the user asks for it; "

@@ -1,4 +1,4 @@
-import { call, connect, echo, onPhone } from './native.js';
+import { call, connect, echo, ios, onPhone, pi } from './native.js';
 import { Store, local } from './store.js';
 import { tools, run, openFile } from './tools.js';
 import * as stage from './stage.js';
@@ -27,7 +27,7 @@ let used = Date.now(), asked = false, inbox = [], notes = [], events = [], city 
 
 let send = () => {};
 let hasCalendar = false, asking = null, behind = false;
-const hello = () => send({ t: 'hello', calendar: hasCalendar, phone: onPhone, memory: onPhone ? store.memory : null, memory_at: onPhone ? store.memoryAt : undefined });
+const hello = () => send({ t: 'hello', calendar: hasCalendar, phone: onPhone, platform: ios ? 'ios' : pi ? 'pi' : undefined, memory: onPhone ? store.memory : null, memory_at: onPhone ? store.memoryAt : undefined });
 let toldUntil = 0; // the computer stays awake while a timer runs
 function tellTimers() { const until = store.until(); if (linked && until !== toldUntil) { toldUntil = until; send({ t: 'timers', until }); } }
 async function message(m) {
@@ -328,8 +328,9 @@ async function files() {
   for (const f of l) { const i = make('span'); i.innerHTML = icon(ICON.file); const r = row('', i, f.name, f.size > 1e6 ? (f.size / 1e6).toFixed(1) + ' MB' : Math.ceil(f.size / 1e3) + ' KB'); r.onclick = () => openFile(f.name).catch(() => {}); box.append(r); }
   if (!l.length) box.append(make('p', 'quiet', w('nofiles')));
   const b = make('button', 'choice', w('approvals')); b.onclick = () => send({ t: 'approvals' }); if (linked) box.append(b);
-  if (onPhone) { const e = make('button', 'choice'), show = on => { e.textContent = w('eye'); e.append(make('small', '', w(on ? 'eyeon' : 'eyeoff'))); e.classList.toggle('on', on); e.onclick = async () => show(await call('eye', { on: !on })); }; show(await call('eye')); box.append(e); }
+  if (onPhone && !pi) { const e = make('button', 'choice'), show = on => { e.textContent = w('eye'); e.append(make('small', '', w(on ? 'eyeon' : 'eyeoff'))); e.classList.toggle('on', on); e.onclick = async () => show(await call('eye', { on: !on })); }; show(await call('eye')); box.append(e); }
   if (onPhone) { const e = make('button', 'choice'), show = v => { e.textContent = w('tone'); e.append(make('small', '', w('tone' + v))); e.classList.toggle('on', v > 0); e.onclick = async () => show(await call('tone', { level: (v + 1) % 4 })); }; show(await call('tone')); box.append(e); }
+  if (ios) { const p = make('button', 'choice', w('pair')); p.onclick = () => call('pair'); box.append(p); }
   stage.put(w('files'), box);
 }
 // What Knut may do without asking. Only a tap here gives or takes it; by voice it can only be taken back.

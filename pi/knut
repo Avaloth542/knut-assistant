@@ -1,0 +1,71 @@
+#!/bin/bash
+# The command for everything around Knut on a Raspberry Pi.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+PY=.venv/bin/python
+claude() { "$("$PY" -c 'import sys; sys.path.insert(0, "tools"); import setup; print(setup.claude())')" "$@"; }
+
+case "${1:-}" in
+  login)
+    echo "This is Claude Code's own sign-in. Open the link that appears on any device, sign in, and paste the code here."
+    claude auth login
+    sudo systemctl restart knut
+    echo "Signed in. Next: connect a phone, with an iPhone: knut pair" ;;
+  pair)
+    shift; exec "$PY" tools/pair_phone.py "$@" ;;
+  status)
+    systemctl is-active --quiet knut && echo "Server:    runs" || echo "Server:    does NOT run (knut log)"
+    if grep -qs '^SCREEN=true' .env; then
+      ls /sys/class/drm 2> /dev/null | grep -q SPI && echo "Display:   found" || echo "Display:   NOT found (restarted after the installation? does it sit right on the pins?)"
+      pgrep -f knut-screen > /dev/null && echo "Knut:      on the display" || { echo "Knut:      not on the display. The last start:"; tail -n 6 data/screen/start.log 2> /dev/null | sed 's/^/           /' || true; }
+    fi
+    echo "Address:   $(hostname).local or $(hostname -I | awk '{print $1}')"
+    claude auth status --text || echo "Claude:    not signed in (knut login)"
+    if command -v vcgencmd > /dev/null; then
+      echo "Heat:      $(vcgencmd measure_temp | cut -d= -f2)"
+      [ "$(vcgencmd get_throttled | cut -d= -f2)" = 0x0 ] || echo "Careful:   since the start there was too little power or too much heat. Look at the power supply and the fan."
+    fi
+    free -h | awk '/Mem/{print "Memory:    " $3 " of " $2 " used"}' ;;
+  log)
+    exec tail -n 100 -F data/servers.log ;;
+  restart)
+    sudo systemctl restart knut
+    ! grep -qs '^SCREEN=true' .env || systemctl --user restart knut-screen
+    echo "Started again." ;;
+  sound)
+    exec "$PY" pi/sound.py ;;
+  volume)
+    [[ "${2:-}" =~ ^[0-9]{1,3}$ ]] || { echo "Like this: knut volume 60"; exit 1; }
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ "$(($2 > 100 ? 100 : $2))%" ;;
+  touch)
+    curl -sf -X POST http://localhost:10480/screen/touch | "$PY" -c 'import json, sys; print(json.load(sys.stdin)["text"])' || { echo "The server does not run, or it was installed without a display."; exit 1; } ;;
+  turn)
+    f=/boot/firmware/config.txt
+    grep -q '^dtoverlay=piscreen.*rotate=' $f || { echo "No display is set up."; exit 1; }
+    if grep -q '^dtoverlay=piscreen.*rotate=0' $f; then to=180; else to=0; fi
+    sudo sed -i "s/^\(dtoverlay=piscreen.*rotate=\)[0-9]*/\1$to/" $f
+    rm -f data/screen/touch
+    echo "The picture is the other way up after a restart, and Knut asks for the crosses again: sudo reboot" ;;
+  desktop)
+    systemctl --user stop knut-screen
+    echo "This is the normal desktop. Knut is back after a restart: sudo reboot" ;;
+  update)
+    git pull --ff-only
+    exec bash pi/install.sh ;;
+  *)
+    cat <<'HELP'
+knut login     Sign in to Claude Code on this Raspberry Pi
+knut pair      Show the QR code for an iPhone
+knut status    Does everything run?
+knut log       Watch what the server does (Ctrl+C ends it)
+knut restart   Start the server again
+knut update    Get the newest version of Knut
+
+Only with a display:
+knut sound     Choose and try the microphone and the speaker
+knut volume 60 0 to 100
+knut touch     Measure the touch panel again
+knut turn      Turn the picture upside down
+knut desktop   Close Knut and show the normal desktop
+HELP
+esac

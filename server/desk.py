@@ -34,7 +34,7 @@ REPLY, REPLY_ALL = 8.0, 25.0  # seconds: how long an answer may take to begin, a
 TONE = 0.45  # seconds after "listen" in which the phone's tone may still sound
 
 
-SCREENS = ("phone", "echo")
+SCREENS = ("phone", "echo", "pi")  # pi: the display on the machine this server runs on (screen.py)
 TALK = 120  # seconds after an answer in which the computer does not go to sleep
 
 
@@ -62,6 +62,7 @@ class Desk:
         self.ended = 0.0  # when somebody stopped talking, to measure how long the answer takes
         self.waiting: dict[str, asyncio.Future] = {}
         self.ear: Endpoint | None = None
+        self.deaf = TONE  # 0 for a screen that leaves the moment of its own tone out by itself
         self.stray = 0  # pieces of sound in a row that came while nobody listens
         self.lang, self.quiet = "en", False
         self.words: asyncio.Queue = asyncio.Queue()
@@ -188,7 +189,7 @@ class Desk:
     async def permission(self, e, gone=lambda: False):
         """A Claude Code session on this computer wants to use a tool. True or False only after a tap on the phone; None leaves
         it to the computer, which asks at the same time. Asked on the phone, or on another screen if the phone is away."""
-        on = next((s for s in self.screens.values() if s.linked), self)
+        on = next((s for s in self.home.screens.values() if s.linked), self)
         what, sid, until = permits.describe(e), str(e.get("session_id") or "")[:64], time.time() + PERMISSION
         if not what or not sid or sid in self.inbox.permits:
             return None
@@ -446,8 +447,8 @@ class Desk:
     # ---- from the phone
 
     async def socket(self, req):
-        name = req.query.get("screen", "phone")
-        return await self.screen(name).talk(req) if name in SCREENS else web.Response(status=400)
+        name = req.query.get("screen", self.name)
+        return await self.home.screen(name).talk(req) if name in SCREENS else web.Response(status=400)
 
     async def talk(self, req):
         ws = web.WebSocketResponse(heartbeat=20, max_msg_size=24 << 20)
@@ -501,7 +502,7 @@ class Desk:
         (text, lang), called = t.result(), bool(self.how.get("wake"))
         rest = self._wish(text, lang, "check" not in self.how) if called else text
         if called and rest == "":  # only the name: the phone goes on listening without a gap, and says so with its tone
-            late, self.early, self.how, self.ear = self.how.get("late"), None, {"t": "listen"}, self._endpoint(deaf=TONE)
+            late, self.early, self.how, self.ear = self.how.get("late"), None, {"t": "listen"}, self._endpoint(deaf=self.deaf)
             self.ear.audio += ear.audio[-9600:]  # the next word may have begun softly
             self.job(self._ready(late))
         elif rest and (q := quick(rest, lang, self.sky)):
@@ -661,8 +662,9 @@ class Desk:
             if self.left_open and not m.get("offer"):
                 self.left_open, self.reply_until = False, 0.0 if m.get("wake") else time.time() + REPLY_ALL
             reply = not m.get("wake") and time.time() < self.reply_until
-            deaf = 0.0 if m.get("wake") or m.get("offer") else TONE
-            self.ear = self._endpoint(longest=9.0) if m.get("offer") else self._endpoint(nothing=REPLY, deaf=deaf) if reply else self._endpoint(deaf=deaf)
+            deaf = 0.0 if m.get("wake") or m.get("offer") else self.deaf
+            self.ear = self._endpoint(longest=9.0) if m.get("offer") else self._endpoint(nothing=REPLY, deaf=deaf) if reply else self._endpoint(
+                deaf=deaf, name=bool(m.get("wake")) and not self.deaf)
         elif t == "sky" and isinstance(m.get("sky"), dict):
             self.sky = {**m["sky"], "at": time.time()}
             self._weather_ahead()
@@ -717,10 +719,16 @@ class Desk:
             self.inbox.drop(str(m.get("id")))
         elif t == "hello":
             self.has_calendar = bool(m.get("calendar"))
+            platform = m["platform"] if m.get("platform") in ("ios", "pi") else ""
+            self.deaf = 0.0 if platform else TONE
+            if m.get("phone") and hasattr(self.brain, "use"):
+                await self.brain.use(platform)
             memory = getattr(self.brain, "memory", None)
             # The screens carry it between the servers. The newer list counts; a phone that does not say how old its list is has the newer one.
+            # A server of its own (hub) that knows something keeps that: it is where the user's facts live.
             facts, at = m.get("memory"), m.get("memory_at")
-            if memory and isinstance(facts, list) and (at > memory.at if isinstance(at, (int, float)) else self.name == "phone"):
+            newer = at > memory.at if memory and isinstance(at, (int, float)) else self.name == "phone"
+            if memory and isinstance(facts, list) and newer and not (self.cfg.hub and memory.facts()):
                 if facts != memory.facts() or at:
                     memory.replace(facts, at)
                     for s in self.home.screens.values():
@@ -730,7 +738,7 @@ class Desk:
                 await self.send("memory", facts=memory.facts(), at=memory.at)
             self.brain.warm()
             await self.greet()  # the page may have been loaded anew while the connection stayed
-            if not self.has_calendar and self.name == "phone":
+            if not self.has_calendar and self.name != "echo":
                 self.job(self.refresh_agenda())
         elif t == "agenda":
             self.job(self.refresh_agenda(force=True))
@@ -799,7 +807,7 @@ class Desk:
     async def keep_agenda(self):
         while True:
             await asyncio.sleep(60)
-            if self.ws is not None and not self.has_calendar and 6 <= dt.datetime.now().hour < 23:
+            if any(s.linked and not s.has_calendar and s.name != "echo" for s in self.screens.values()) and 6 <= dt.datetime.now().hour < 23:
                 await self.refresh_agenda()
 
 
@@ -857,8 +865,11 @@ def outer_app(desk: Desk) -> web.Application:
     return app
 
 
-def inner_app(desk: Desk) -> web.Application:
-    """Only for programs and the browser on this computer."""
+def inner_app(desk: Desk, screen=None) -> web.Application:
+    """Only for programs and the browser on this computer. screen: Knut also lives on a display here."""
+    def device():
+        """Who gets a file: the phone if it is there, else the display."""
+        return screen.desk if screen and screen.desk.linked and not desk.linked else desk
     port = config.LOCAL_PORT
 
     @web.middleware
@@ -917,7 +928,7 @@ def inner_app(desk: Desk) -> web.Application:
                     while chunk := await part.read_chunk(1 << 20):
                         await asyncio.to_thread(f.write, chunk)
                 desk.files[token] = (path, part.filename)
-                r = await desk._request("fetch", 3600, path=f"/file/{token}", name=part.filename)
+                r = await device()._request("fetch", 3600, path=f"/file/{token}", name=part.filename)
                 done.append({"name": part.filename, "ok": bool(r.get("ok")), "text": r.get("text", "")})
             except RuntimeError as e:
                 done.append({"name": part.filename, "ok": False, "text": str(e)})
@@ -964,25 +975,33 @@ def inner_app(desk: Desk) -> web.Application:
     app.router.add_post("/question", question)
     app.router.add_post("/permission", permission)
     app.router.add_post("/drop", drop)
-    app.router.add_get("/ws", desk.socket)
+    app.router.add_get("/ws", (screen.desk if screen else desk).socket)
     app.router.add_get("/", page)
     app.router.add_get("/send", send_page)
     app.router.add_get("/show/{id}", show_page)
     app.router.add_get("/show/{id}/text", show_text)
     app.router.add_post("/update", update)
     app.router.add_post("/restart", restart)
+    if screen:
+        screen.add_to(app)
     app.router.add_static("/", config.UI)
     return app
 
 
-async def start(desk: Desk, outer=True):
+def own_screen(desk: Desk):
+    """A display on this machine is a second one beside the phone: a conversation of its own, and everything else shared."""
+    from screen import Screen
+    return Screen(desk.screen("pi"))
+
+
+async def start(desk: Desk, outer=True, screen=None):
     runners = []
     async def serve(app, host, port, tls=None):
         r = web.AppRunner(app, access_log=None)
         await r.setup()
         await web.TCPSite(r, host, port, ssl_context=tls).start()
         runners.append(r)
-    await serve(inner_app(desk), "127.0.0.1", config.LOCAL_PORT)
+    await serve(inner_app(desk, screen), "127.0.0.1", config.LOCAL_PORT)
     if outer:
         crt, key, _ = certificate()
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -1000,7 +1019,7 @@ async def main():
     if len(cfg.key) < 24:
         raise SystemExit("DESK_KEY is missing in .env. Run: python tools/setup.py")
     desk = Desk(cfg)
-    await start(desk)
+    await start(desk, screen=own_screen(desk) if cfg.screen else None)
     if os.name == "nt":
         if cfg.computer:
             desk.job(desk.keep_notes())
