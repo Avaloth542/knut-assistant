@@ -97,7 +97,7 @@ jobs:
     steps: *computer
 
   iphone:
-    runs-on: macos-latest
+    runs-on: macos-26-intel # there were no free Macs for macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
