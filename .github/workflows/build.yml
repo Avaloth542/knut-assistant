@@ -23,7 +23,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults: {run: {shell: bash}}
-    env: {ANTHROPIC_API_KEY: "nothing-is-sent-to-claude-here", WHISPER_MODEL: base, PYTHONUTF8: "1"}
+    env: &nobody {ANTHROPIC_API_KEY: "nothing-is-sent-to-claude-here", WHISPER_MODEL: base, PYTHONUTF8: "1"}
     steps: &computer
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -94,6 +94,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     defaults: {run: {shell: bash}}
+    env: *nobody
     steps: *computer
 
   iphone:
