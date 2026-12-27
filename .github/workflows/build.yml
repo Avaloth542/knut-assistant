@@ -124,7 +124,7 @@ jobs:
 
   # A new release whenever app/VERSION names one that is not there yet, except ...-test. Before raising it: tools/try_phones.py, on a computer of your own.
   release:
-    needs: [parts, computer, app, pi, iphone]
+    needs: [parts, computer, app, pi]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.app.outputs.signed == 'true'
     runs-on: ubuntu-latest
     permissions: {contents: write}
@@ -132,12 +132,26 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with: {name: app}
-      - uses: actions/download-artifact@v7
-        with: {name: iphone}
       - env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           V="v$(cat app/VERSION)"
           case "$V" in *-test) echo "$V is only for testing"; exit 0;; esac
           if gh release view "$V" >/dev/null 2>&1; then echo "$V is out already"; exit 0; fi
           sha256sum knut.apk > knut.apk.sha256
-          gh release create "$V" knut.apk knut.apk.sha256 Knut-unsigned.ipa --target "$GITHUB_SHA" --title "Knut ${V#v}" --notes "Install or update: see docs/INSTALL.md, or tell Claude Code to do it."
+          gh release create "$V" knut.apk knut.apk.sha256 --target "$GITHUB_SHA" --title "Knut ${V#v}" --notes "Install or update: see docs/INSTALL.md, or tell Claude Code to do it."
+
+  # The iPhone app follows on its own: GitHub is often short of Macs, and Android should not wait for them.
+  release-iphone:
+    needs: [release, iphone]
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: {name: iphone}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          V="v$(cat app/VERSION)"
+          case "$V" in *-test) exit 0;; esac
+          if gh release view "$V" --json assets -q '.assets[].name' | grep -qx Knut-unsigned.ipa; then echo "$V has it already"; exit 0; fi
+          gh release upload "$V" Knut-unsigned.ipa
