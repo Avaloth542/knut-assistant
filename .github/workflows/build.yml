@@ -19,12 +19,12 @@ jobs:
   computer:
     strategy:
       fail-fast: false
-      matrix: {os: [windows-latest, ubuntu-latest, macos-latest]}
+      matrix: {os: [windows-latest, ubuntu-latest]}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults: {run: {shell: bash}}
     env: {ANTHROPIC_API_KEY: "nothing-is-sent-to-claude-here", WHISPER_MODEL: base, PYTHONUTF8: "1"}
-    steps:
+    steps: &computer
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
@@ -89,6 +89,13 @@ jobs:
       - if: always()
         run: sudo cat data/servers.log
 
+  # The same on a Mac. On its own, because GitHub is often short of Macs and a release should not wait for them.
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults: {run: {shell: bash}}
+    steps: *computer
+
   iphone:
     runs-on: macos-latest
     timeout-minutes: 45
@@ -140,7 +147,7 @@ jobs:
           sha256sum knut.apk > knut.apk.sha256
           gh release create "$V" knut.apk knut.apk.sha256 --target "$GITHUB_SHA" --title "Knut ${V#v}" --notes "Install or update: see docs/INSTALL.md, or tell Claude Code to do it."
 
-  # The iPhone app follows on its own: GitHub is often short of Macs, and Android should not wait for them.
+  # The iPhone app follows when a Mac has built it.
   release-iphone:
     needs: [release, iphone]
     runs-on: ubuntu-latest
